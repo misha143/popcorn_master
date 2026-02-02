@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Popcorn Master — Идеальный попкорн</title>
+  <style>
+    /* БАЗОВЫЕ СТИЛИ И СБРОСЫ */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --primary_color: #e63946;
+      --secondary_color: #457b9d;
+      --bg_color: #f1faee;
+      --text_color: #1d3557;
+      --card_bg: #ffffff;
+      --accent_color: #f1c40f;
+      --transition_speed: 0.3s;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.6;
+      background-color: var(--bg_color);
+      color: var(--text_color);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    /* УТИЛИТАРНЫЕ КЛАССЫ */
+    .text_center {
+      text-align: center;
+    }
+
+    .hidden_element {
+      display: none;
+    }
+
+    /* КОМПОНЕНТЫ */
+    .app_container {
+      max-width: 480px;
+      width: 100%;
+      background-color: var(--card_bg);
+      padding: 40px;
+      border-radius: 24px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+    }
+
+    .header_section {
+      margin-bottom: 30px;
+    }
+
+    .main_title {
+      font-size: 24px;
+      font-weight: 800;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .description_text {
+      font-size: 14px;
+      opacity: 0.7;
+    }
+
+    .visualizer_wrapper {
+      position: relative;
+      height: 120px;
+      background-color: rgba(0, 0, 0, 0.03);
+      border-radius: 16px;
+      margin-bottom: 30px;
+      overflow: hidden;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 2px;
+      padding: 0 10px;
+    }
+
+    .visualizer_bar {
+      width: 8px;
+      background-color: var(--primary_color);
+      border-radius: 4px 4px 0 0;
+      transition: height 0.1s ease;
+    }
+
+    .status_display {
+      margin-bottom: 30px;
+    }
+
+    .counter_value {
+      font-size: 48px;
+      font-weight: 900;
+      color: var(--primary_color);
+      display: block;
+    }
+
+    .status_message {
+      font-weight: 600;
+      font-size: 18px;
+      margin-top: 10px;
+      min-height: 27px;
+    }
+
+    .control_panel {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    .action_button {
+      padding: 16px 32px;
+      border: none;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color var(--transition_speed), transform 0.1s;
+      outline: none;
+    }
+
+    .action_button:active {
+      transform: scale(0.98);
+    }
+
+    .button_start {
+      background-color: var(--primary_color);
+      color: white;
+    }
+
+    .button_start:hover, .button_start:focus {
+      background-color: #d62828;
+    }
+
+    .button_stop {
+      background-color: var(--secondary_color);
+      color: white;
+    }
+
+    .button_stop:hover, .button_stop:focus {
+      background-color: #1d3557;
+    }
+
+    .info_footer {
+      margin-top: 30px;
+      font-size: 12px;
+      padding-top: 20px;
+      border-top: 1px solid rgba(0, 0, 0, 0.05);
+    }
+
+    /* МЕДИА-ЗАПРОСЫ И ТЕМЫ */
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg_color: #121212;
+        --card_bg: #1e1e1e;
+        --text_color: #e0e0e0;
+      }
+      
+      .visualizer_wrapper {
+        background-color: rgba(255, 255, 255, 0.05);
+      }
+      
+      .info_footer {
+        border-top-color: rgba(255, 255, 255, 0.1);
+      }
+    }
+
+    @media (max-width: 400px) {
+      .app_container {
+        padding: 25px;
+      }
+      
+      .main_title {
+        font-size: 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <main class="app_container text_center">
+    <header class="header_section">
+      <h1 class="main_title">Popcorn Master</h1>
+      <p class="description_text">Слушаю хлопки для идеального результата</p>
+    </header>
+
+    <div class="visualizer_wrapper" id="visualizer_container">
+      <!-- Полоски визуализатора создаются через JS -->
+    </div>
+
+    <section class="status_display">
+      <span class="counter_value" id="pop_counter">0</span>
+      <p class="status_message" id="status_label">Готов к началу</p>
+    </section>
+
+    <div class="control_panel">
+      <button class="action_button button_start" id="start_btn">Начать мониторинг</button>
+      <button class="action_button button_stop hidden_element" id="stop_btn">Остановить</button>
+    </div>
+
+    <footer class="info_footer">
+      <p>Выключайте микроволновку, когда пауза между хлопками составит более 3-х секунд.</p>
+    </footer>
+  </main>
+
+  <script>
+    /**
+     * ПРИЛОЖЕНИЕ ДЛЯ ПРИГОТОВЛЕНИЯ ПОПКОРНА
+     * Логика: Анализ амплитуды звука через Web Audio API
+     */
+
+    const start_btn = document.getElementById('start_btn');
+    const stop_btn = document.getElementById('stop_btn');
+    const pop_counter_el = document.getElementById('pop_counter');
+    const status_label = document.getElementById('status_label');
+    const visualizer_container = document.getElementById('visualizer_container');
+
+    let audio_context;
+    let analyser;
+    let data_array;
+    let source;
+    let animation_id;
+    let is_monitoring = false;
+
+    // Настройки детекции
+    let pop_count = 0;
+    let last_pop_time = 0;
+    const VOLUME_THRESHOLD = 0.25; // Порог чувствительности (0.0 - 1.0)
+    const COOLDOWN_MS = 250;       // Защита от двойного срабатывания одного хлопка
+    const FINISH_THRESHOLD_MS = 3000; // 3 секунды тишины = готовность
+
+    // Создание визуальных элементов
+    const BAR_COUNT = 32;
+    for (let i = 0; i < BAR_COUNT; i++) {
+      const bar = document.createElement('div');
+      bar.className = 'visualizer_bar';
+      visualizer_container.appendChild(bar);
+    }
+    const bars = document.querySelectorAll('.visualizer_bar');
+
+    /**
+     * Инициализация микрофона и аудио-контекста
+     */
+    async function start_monitoring() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        
+        audio_context = new (window.AudioContext || window.webkitAudioContext)();
+        analyser = audio_context.createAnalyser();
+        source = audio_context.createMediaStreamSource(stream);
+        
+        analyser.fftSize = 256;
+        const buffer_length = analyser.frequencyBinCount;
+        data_array = new Uint8Array(buffer_length);
+        
+        source.connect(analyser);
+        
+        is_monitoring = true;
+        pop_count = 0;
+        last_pop_time = Date.now();
+        update_ui_state(true);
+        process_audio();
+        
+      } catch (err) {
+        alert('Не удалось получить доступ к микрофону. Пожалуйста, разрешите доступ.');
+        console.error(err);
+      }
+    }
+
+    /**
+     * Основной цикл обработки звука
+     */
+    function process_audio() {
+      if (!is_monitoring) return;
+
+      analyser.getByteTimeDomainData(data_array);
+      
+      // Находим максимальную амплитуду в текущем буфере
+      let max_val = 0;
+      for (let i = 0; i < data_array.length; i++) {
+        const normalized = (data_array[i] - 128) / 128;
+        const abs_val = Math.abs(normalized);
+        if (abs_val > max_val) max_val = abs_val;
+      }
+
+      const now = Date.now();
+
+      // Детекция хлопка
+      if (max_val > VOLUME_THRESHOLD && (now - last_pop_time) > COOLDOWN_MS) {
+        handle_pop(now);
+      }
+
+      // Проверка на завершение (пауза между хлопками)
+      if (pop_count > 0) {
+        const silence_duration = now - last_pop_time;
+        if (silence_duration > FINISH_THRESHOLD_MS) {
+          status_label.textContent = "🔥 ГОТОВО! ВЫКЛЮЧАЙ!";
+          status_label.style.color = "var(--primary_color)";
+        } else {
+          status_label.textContent = "Слушаю хлопки...";
+          status_label.style.color = "inherit";
+        }
+      }
+
+      update_visualizer(max_val);
+      animation_id = requestAnimationFrame(process_audio);
+    }
+
+    function handle_pop(time) {
+      pop_count++;
+      last_pop_time = time;
+      pop_counter_el.textContent = pop_count;
+      
+      // Визуальный отклик на хлопок
+      pop_counter_el.style.transform = "scale(1.2)";
+      setTimeout(() => pop_counter_el.style.transform = "scale(1)", 100);
+    }
+
+    function update_visualizer(volume) {
+      bars.forEach((bar, index) => {
+        // Добавляем немного рандомности для живости визуализации
+        const random_factor = 0.8 + Math.random() * 0.4;
+        const height = Math.min(100, volume * 300 * random_factor);
+        bar.style.height = `${height}%`;
+      });
+    }
+
+    function stop_monitoring() {
+      is_monitoring = false;
+      if (audio_context) audio_context.close();
+      cancelAnimationFrame(animation_id);
+      update_ui_state(false);
+      
+      bars.forEach(bar => bar.style.height = '0%');
+    }
+
+    function update_ui_state(active) {
+      if (active) {
+        start_btn.classList.add('hidden_element');
+        stop_btn.classList.remove('hidden_element');
+        status_label.textContent = "Слушаю хлопки...";
+        pop_counter_el.textContent = "0";
+      } else {
+        start_btn.classList.remove('hidden_element');
+        stop_btn.classList.add('hidden_element');
+        status_label.textContent = "Готов к началу";
+      }
+    }
+
+    // Слушатели событий
+    start_btn.addEventListener('click', start_monitoring);
+    stop_btn.addEventListener('click', stop_monitoring);
+
+  </script>
+</body>
+</html>
